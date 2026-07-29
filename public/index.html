@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="An interactive jq lab showing how distributed baggage crosses header limits or silently loses diagnostic context."
+    >
+    <title>Baggage Budget Lab · telemetry.sh</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="https://telemetry.sh" aria-label="telemetry.sh">
+        <span aria-hidden="true">t/</span> telemetry.sh
+      </a>
+      <div class="header-meta">
+        <span>PROPAGATION LAB / jq</span>
+        <a href="https://github.com/telemetry-sh/baggage-budget-lab">source ↗</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">context has a carrying cost</p>
+          <h1>Packed light.<br><em>Arrived heavy.</em></h1>
+          <p class="lede">
+            Ingress sees a 2.1 KB request. Twelve services later, accumulated
+            baggage pushes the rare route beyond an 8 KB proxy limit.
+          </p>
+          <div class="hero-actions">
+            <a href="#workbench">open the baggage</a>
+            <code>baggage: 8 → 56 members</code>
+          </div>
+        </div>
+
+        <div class="luggage-card" aria-label="A request accumulating baggage across service hops">
+          <div class="tag-top">
+            <span>TRACE / 7EA2</span>
+            <strong>FRAUD REVIEW</strong>
+          </div>
+          <div class="route-line">
+            <article>
+              <span>INGRESS</span>
+              <strong>2,140 B</strong>
+              <small>looks safe</small>
+            </article>
+            <i aria-hidden="true">→</i>
+            <article>
+              <span>HOP 04</span>
+              <strong>5,260 B</strong>
+              <small>+ local context</small>
+            </article>
+            <i aria-hidden="true">→</i>
+            <article class="rejected">
+              <span>HOP 08</span>
+              <strong>8,380 B</strong>
+              <small>limit: 8,192 B</small>
+            </article>
+          </div>
+          <div class="claim-strip">
+            <div>
+              <span>RESULT</span>
+              <strong>431 / REJECTED</strong>
+            </div>
+            <div class="barcode" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mirage" aria-labelledby="mirage-title">
+        <div>
+          <p class="eyebrow">the ingress mirage</p>
+          <h2 id="mirage-title">The front door is healthy. The long route is gone.</h2>
+        </div>
+        <div class="scoreboard">
+          <article>
+            <span>ingress headers</span>
+            <strong id="wire-score">2.1 KB</strong>
+            <small>measured once</small>
+          </article>
+          <article>
+            <span>global success</span>
+            <strong id="global-score">99.4%</strong>
+            <small>all routes merged</small>
+          </article>
+          <article>
+            <span>deep-route success</span>
+            <strong id="deep-score">42.2%</strong>
+            <small>fraud review only</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="route-section" aria-labelledby="route-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">one carrier · three paths</p>
+            <h2 id="route-title">Route depth decides who crosses the line.</h2>
+          </div>
+          <p>
+            The same enrichment rollout is harmless on the catalog path and
+            fatal on the one-percent path that needs the most diagnostic context.
+          </p>
+        </div>
+        <div class="route-flow" id="route-flow">
+          <article>
+            <span>80% traffic</span><strong>catalog</strong><b>3 hops</b>
+          </article>
+          <article>
+            <span>19% traffic</span><strong>bulk export</strong><b>7 hops</b>
+          </article>
+          <article class="route-danger">
+            <span>1% traffic</span><strong>fraud review</strong><b>12 hops</b>
+          </article>
+        </div>
+      </section>
+
+      <section class="workbench" id="workbench">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">interactive propagation lab</p>
+            <h2>Change the loadout. Follow every handoff.</h2>
+          </div>
+          <p>
+            Every control reruns the deterministic jq model. Tune traffic,
+            route depth, enrichment growth, and the actual wire budget.
+          </p>
+        </div>
+
+        <div class="controls" id="controls">
+          <fieldset>
+            <legend>traffic</legend>
+            <label>
+              <span>duration <output data-output="duration_seconds">180 s</output></span>
+              <input data-param="duration_seconds" type="range" min="60" max="300" step="10" value="180">
+            </label>
+            <label>
+              <span>requests / s <output data-output="requests_per_second">500</output></span>
+              <input data-param="requests_per_second" type="range" min="50" max="2000" step="50" value="500">
+            </label>
+            <label>
+              <span>deep route <output data-output="deep_route_percent">1%</output></span>
+              <input data-param="deep_route_percent" type="range" min="1" max="15" step="1" value="1">
+            </label>
+            <label>
+              <span>batch route <output data-output="batch_route_percent">19%</output></span>
+              <input data-param="batch_route_percent" type="range" min="5" max="40" step="1" value="19">
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>route depth</legend>
+            <label>
+              <span>catalog hops <output data-output="shallow_route_hops">3</output></span>
+              <input data-param="shallow_route_hops" type="range" min="2" max="5" step="1" value="3">
+            </label>
+            <label>
+              <span>batch hops <output data-output="batch_route_hops">7</output></span>
+              <input data-param="batch_route_hops" type="range" min="4" max="9" step="1" value="7">
+            </label>
+            <label>
+              <span>deep hops <output data-output="deep_route_hops">12</output></span>
+              <input data-param="deep_route_hops" type="range" min="8" max="16" step="1" value="12">
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>baggage growth</legend>
+            <label>
+              <span>initial bytes <output data-output="initial_baggage_bytes">640 B</output></span>
+              <input data-param="initial_baggage_bytes" type="range" min="128" max="4096" step="128" value="640">
+            </label>
+            <label>
+              <span>initial members <output data-output="initial_baggage_members">8</output></span>
+              <input data-param="initial_baggage_members" type="range" min="1" max="32" step="1" value="8">
+            </label>
+            <label>
+              <span>before rollout <output data-output="bytes_added_per_hop_before">180 B/hop</output></span>
+              <input data-param="bytes_added_per_hop_before" type="range" min="20" max="1000" step="20" value="180">
+            </label>
+            <label>
+              <span>after rollout <output data-output="bytes_added_per_hop_after">780 B/hop</output></span>
+              <input data-param="bytes_added_per_hop_after" type="range" min="50" max="1600" step="10" value="780">
+            </label>
+            <label>
+              <span>members / hop <output data-output="members_added_per_hop">4</output></span>
+              <input data-param="members_added_per_hop" type="range" min="1" max="12" step="1" value="4">
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>wire &amp; rollout</legend>
+            <label>
+              <span>other headers <output data-output="other_header_bytes">1,500 B</output></span>
+              <input data-param="other_header_bytes" type="range" min="256" max="4096" step="4" value="1500">
+            </label>
+            <label>
+              <span>proxy limit <output data-output="proxy_header_limit_bytes">8,192 B</output></span>
+              <input data-param="proxy_header_limit_bytes" type="range" min="4096" max="16384" step="512" value="8192">
+            </label>
+            <label>
+              <span>safety margin <output data-output="safety_margin_bytes">512 B</output></span>
+              <input data-param="safety_margin_bytes" type="range" min="128" max="2048" step="128" value="512">
+            </label>
+            <label>
+              <span>rollout begins <output data-output="rollout_start_second">60 s</output></span>
+              <input data-param="rollout_start_second" type="range" min="10" max="260" step="10" value="60">
+            </label>
+            <label>
+              <span>rollout window <output data-output="rollout_seconds">30 s</output></span>
+              <input data-param="rollout_seconds" type="range" min="5" max="60" step="5" value="30">
+            </label>
+          </fieldset>
+        </div>
+
+        <div class="model-status" aria-live="polite">
+          <span id="status-dot"></span><span id="status-text">model ready</span>
+        </div>
+
+        <div class="strategy-grid" id="strategy-grid"></div>
+
+        <div class="chart-panel">
+          <div class="chart-heading">
+            <div>
+              <p class="eyebrow">per-hop propagation telemetry</p>
+              <h3 id="chart-title">Deep-route success</h3>
+            </div>
+            <label>
+              signal
+              <select id="metric-select">
+                <option value="deep_route_success_percent">deep-route success</option>
+                <option value="global_success_percent">global success</option>
+                <option value="deep_context_coverage_percent">deep diagnostic coverage</option>
+                <option value="peak_hop_header_bytes">peak hop header bytes</option>
+                <option value="theoretical_deep_header_bytes">deep route wire bytes</option>
+                <option value="rejections_per_second">HTTP 431 / s</option>
+                <option value="dropped_members_per_second">members dropped / s</option>
+                <option value="weighted_header_bytes">weighted header average</option>
+              </select>
+            </label>
+          </div>
+          <div class="chart-wrap">
+            <svg id="timeline-chart" role="img" aria-labelledby="chart-title chart-description"></svg>
+            <p id="chart-description" class="sr-only">
+              Timeline comparing four distributed baggage budgeting policies.
+            </p>
+          </div>
+          <div class="chart-legend" id="chart-legend"></div>
+        </div>
+      </section>
+
+      <section class="evidence">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">what telemetry.sh preserves</p>
+            <h2>Measure the carrier at every border.</h2>
+          </div>
+          <p>
+            A trace that stops at the proxy does not explain itself. The
+            rejecting hop needs the before/after baggage decision attached.
+          </p>
+        </div>
+        <div class="manifest">
+          <div class="manifest-head">
+            <span>hop</span><span>component</span><span>baggage out</span><span>wire total</span><span>decision</span>
+          </div>
+          <div>
+            <b>00</b><strong>edge</strong><span>640 B</span><span>2,140 B</span><code>accept</code>
+          </div>
+          <div>
+            <b>04</b><strong>risk-profile</strong><span>3,760 B</span><span>5,260 B</span><code>accept</code>
+          </div>
+          <div class="manifest-danger">
+            <b>08</b><strong>policy-proxy</strong><span>6,880 B</span><span>8,380 B</span><code>431</code>
+          </div>
+        </div>
+        <div class="join-key">
+          <span>decisive join key</span>
+          <code id="join-key">trace_id + route_template + hop_index + baggage_bytes_in + baggage_bytes_out + baggage_member_count + dropped_keys + rejection_point</code>
+        </div>
+      </section>
+
+      <section class="closing">
+        <p>THE PRINCIPLE</p>
+        <blockquote>Context is useful only if the request—and the clue—both arrive.</blockquote>
+        <a href="https://telemetry.sh">follow every handoff with telemetry.sh →</a>
+      </section>
+    </main>
+
+    <footer>
+      <span>baggage-budget-lab / jq</span>
+      <span>deterministic model · dependency-free frontend</span>
+    </footer>
+    <script src="/app.js"></script>
+  </body>
+</html>

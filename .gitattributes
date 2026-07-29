@@ -1,0 +1,5 @@
+*.jq linguist-language=jq linguist-detectable=true
+public/** linguist-vendored
+bin/server.py linguist-vendored
+tests/** linguist-vendored
+t/** linguist-vendored
